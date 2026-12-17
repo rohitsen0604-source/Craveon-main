@@ -2,13 +2,14 @@
   "name": "craveon01",
   "version": "1.0.0",
   "description": "Food delevery app",
-  "main": "index.js",
+  "main": "Backend/app.js",
   "directories": {
     "test": "tests"
   },
   "scripts": {
     "build": "npm install",
-    "start": " nodemon Backend/app.js",
+    "start": "node Backend/app.js",
+    "dev": "nodemon Backend/app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "mrshabbar",
