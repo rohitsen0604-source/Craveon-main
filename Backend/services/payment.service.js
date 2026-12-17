@@ -1,11 +1,21 @@
 const Razorpay = require("razorpay");
 const crypto = require("crypto");
 
-// Initialize Razorpay with your key_id and secret
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+// Lazily initialize Razorpay so missing keys do not crash server startup
+let razorpayInstance = null;
+
+function getRazorpayClient() {
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    throw new Error("RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be configured");
+  }
+  if (!razorpayInstance) {
+    razorpayInstance = new Razorpay({
+      key_id: process.env.RAZORPAY_KEY_ID,
+      key_secret: process.env.RAZORPAY_KEY_SECRET,
+    });
+  }
+  return razorpayInstance;
+}
 
 /**
  * Creates a new Razorpay order
@@ -27,6 +37,7 @@ exports.createOrder = async (orderData) => {
       notes = {},
     } = orderData;
 
+    const razorpay = getRazorpayClient();
     const razorpayOrder = await razorpay.orders.create({
       amount: Math.round(amount * 100), // Convert to smallest currency unit
       currency,
@@ -99,6 +110,7 @@ exports.processRefund = async (refundData) => {
       refundOptions.amount = Math.round(amount * 100); // Convert to smallest currency unit
     }
 
+    const razorpay = getRazorpayClient();
     const refund = await razorpay.refunds.create(refundOptions);
     return refund;
   } catch (error) {
@@ -114,6 +126,7 @@ exports.processRefund = async (refundData) => {
  */
 exports.getPaymentDetails = async (paymentId) => {
   try {
+    const razorpay = getRazorpayClient();
     const payment = await razorpay.payments.fetch(paymentId);
     return payment;
   } catch (error) {
@@ -129,6 +142,7 @@ exports.getPaymentDetails = async (paymentId) => {
  */
 exports.getRefundDetails = async (refundId) => {
   try {
+    const razorpay = getRazorpayClient();
     const refund = await razorpay.refunds.fetch(refundId);
     return refund;
   } catch (error) {
